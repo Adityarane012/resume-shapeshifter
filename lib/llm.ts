@@ -16,7 +16,8 @@ import {
   MatchScore, 
   MatchScoreSchema, 
   ResumeGap, 
-  ResumeGapSchema 
+  ResumeGapSchema,
+  TailoredResume 
 } from './schemas';
 
 // Validate required environment variables at module load time
@@ -43,7 +44,7 @@ export async function executeBulletSurgery(
   targetJDKeywords: string[],
   retries = 3,
   delay = 1000
-): Promise<any> {
+): Promise<TailoredResume> {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       const completion = await groq.chat.completions.create({
@@ -75,6 +76,7 @@ export async function executeBulletSurgery(
       delay *= 2; // Exponential backoff scaling
     }
   }
+  throw new Error('Unreachable code block reached.');
 }
 
 /**

@@ -1,4 +1,4 @@
-import { TailoringRun } from './types';
+import { TailoringRun, WorkExperience } from './types';
 
 /**
  * Generates styled HTML for a side-by-side landscape comparison proof.
@@ -402,7 +402,7 @@ export function generateCleanResumeHTML(runData: TailoringRun): string {
           <div class="section">
             <h2 class="section-title">Professional Experience</h2>
             ${experiences.map((job, idx) => {
-              const origJob = runData.originalResume.experience[idx] || {} as Record<string, unknown>;
+              const origJob = runData.originalResume.experience[idx] as Partial<WorkExperience> | undefined;
               return `
                 <div class="job-block">
                   <div class="job-header">
@@ -410,8 +410,8 @@ export function generateCleanResumeHTML(runData: TailoringRun): string {
                     <span>${escapeHtml(job.company)}</span>
                   </div>
                   <div class="job-meta">
-                    <span>${escapeHtml((origJob as any).location || 'Not Specified')}</span>
-                    <span>${escapeHtml((origJob as any).startDate || '')} – ${escapeHtml((origJob as any).endDate || 'Present')}</span>
+                    <span>${escapeHtml(origJob?.location || 'Not Specified')}</span>
+                    <span>${escapeHtml(origJob?.startDate || '')} – ${escapeHtml(origJob?.endDate || 'Present')}</span>
                   </div>
                   <ul class="bullet-list">
                     ${job.bullets.map(b => `<li class="bullet-item">${escapeHtml(b.tailored)}</li>`).join('')}

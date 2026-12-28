@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeBulletSurgery, calculateMatchScore } from '../../../../lib/llm';
-import { ResumeProfile } from '../../../../lib/schemas';
+import type {
+  JobDescriptionProfile,
+  MatchScore,
+  ResumeGap,
+  ResumeProfile,
+  TailoredWorkExperience,
+  WorkExperience,
+} from '../../../../lib/types';
 import { MAX_INPUT_CHARS, rateLimit } from '../../../../lib/rate-limit';
 
 export async function POST(request: NextRequest) {
@@ -13,7 +20,12 @@ export async function POST(request: NextRequest) {
       targetJobDescription, 
       originalScore, 
       identifiedGaps 
-    } = await request.json();
+    } = (await request.json()) as {
+      originalResume?: ResumeProfile;
+      targetJobDescription?: JobDescriptionProfile;
+      originalScore?: MatchScore;
+      identifiedGaps?: ResumeGap[];
+    };
 
     if (!originalResume || !targetJobDescription) {
       return NextResponse.json(
@@ -50,9 +62,9 @@ export async function POST(request: NextRequest) {
       skills: combinedSkills,
       // Fail-safe: Map over originalResume.experience to guarantee NO work experience entries
       // or bullets are ever lost or truncated by the LLM.
-      experience: originalResume.experience.map((origJob: any, idx: number) => {
+      experience: originalResume.experience.map((origJob: WorkExperience, idx: number) => {
         const tailoredJob = tailoredResume.tailoredExperience?.[idx] || 
-                            tailoredResume.tailoredExperience?.find((j: any) => j.company?.toLowerCase() === origJob.company?.toLowerCase());
+                            tailoredResume.tailoredExperience?.find((j: TailoredWorkExperience) => j.company?.toLowerCase() === origJob.company?.toLowerCase());
         
         if (!tailoredJob) {
           // If the LLM omitted this entire job, preserve it completely
@@ -87,9 +99,9 @@ export async function POST(request: NextRequest) {
     const mergedTailoredResume = {
       tailoredSummary: tailoredResume.tailoredSummary || originalResume.summary || "",
       tailoredSkills: combinedSkills,
-      tailoredExperience: originalResume.experience.map((origJob: any, idx: number) => {
+      tailoredExperience: originalResume.experience.map((origJob: WorkExperience, idx: number) => {
         const tailoredJob = tailoredResume.tailoredExperience?.[idx] || 
-                            tailoredResume.tailoredExperience?.find((j: any) => j.company?.toLowerCase() === origJob.company?.toLowerCase());
+                            tailoredResume.tailoredExperience?.find((j: TailoredWorkExperience) => j.company?.toLowerCase() === origJob.company?.toLowerCase());
 
         return {
           company: origJob.company,

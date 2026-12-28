@@ -166,7 +166,7 @@ export const TailoredBulletSchema = z.preprocess(
       };
     }
     if (val && typeof val === 'object') {
-      const obj = val as any;
+      const obj = val as Record<string, unknown>;
       const original = typeof obj.original === 'string' && obj.original.trim() !== '' ? obj.original : 'Original experience bullet';
       const tailored = typeof obj.tailored === 'string' && obj.tailored.trim() !== '' ? obj.tailored : original;
       const changeReason = typeof obj.changeReason === 'string' && obj.changeReason.trim() !== '' 
