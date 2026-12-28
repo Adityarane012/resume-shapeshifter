@@ -24,17 +24,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 1. Structure the raw resume text via Groq
-    const originalResume = await parseResumeText(resumeText);
+    // The two extractions are independent, as are scoring and gap analysis,
+    // so each pair runs concurrently.
+    const [originalResume, targetJobDescription] = await Promise.all([
+      parseResumeText(resumeText),
+      extractJobDescription(jobDescription),
+    ]);
 
-    // 2. Extract semantic JD structure via Groq
-    const targetJobDescription = await extractJobDescription(jobDescription);
-
-    // 3. Compute original (pre-tailor) matching scores
-    const originalScore = await calculateMatchScore(originalResume, targetJobDescription);
-
-    // 4. Run gap analysis
-    const identifiedGaps = await analyzeResumeGaps(originalResume, targetJobDescription);
+    const [originalScore, identifiedGaps] = await Promise.all([
+      calculateMatchScore(originalResume, targetJobDescription),
+      analyzeResumeGaps(originalResume, targetJobDescription),
+    ]);
 
     return NextResponse.json({
       originalResume,
