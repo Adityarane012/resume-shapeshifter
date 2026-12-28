@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeBulletSurgery, calculateMatchScore } from '../../../../lib/llm';
 import { ResumeProfile } from '../../../../lib/schemas';
+import { MAX_INPUT_CHARS, rateLimit } from '../../../../lib/rate-limit';
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request);
+  if (limited) return limited;
+
   try {
     const { 
       originalResume, 
@@ -15,6 +19,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Structured originalResume and targetJobDescription are required in payload.' },
         { status: 400 }
+      );
+    }
+
+    // Structured JSON is longer than the text it came from, hence the multiple.
+    if (JSON.stringify([originalResume, targetJobDescription]).length > MAX_INPUT_CHARS * 4) {
+      return NextResponse.json(
+        { error: 'Resume and job description payload is too large.' },
+        { status: 413 }
       );
     }
 

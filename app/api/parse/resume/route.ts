@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parsePdfBuffer, parseDocxBuffer } from '../../../../lib/parser';
+import { MAX_UPLOAD_BYTES } from '../../../../lib/rate-limit';
 
 // Explicitly use the Node.js runtime — pdf-parse and mammoth require native Node APIs
 // that are not available in the Edge runtime.
@@ -17,6 +18,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'No file was uploaded in the request payload.' },
         { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: 'File is too large. The limit is 5 MB.' },
+        { status: 413 }
       );
     }
 

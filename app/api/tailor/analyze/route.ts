@@ -5,8 +5,12 @@ import {
   calculateMatchScore, 
   analyzeResumeGaps 
 } from '../../../../lib/llm';
+import { MAX_INPUT_CHARS, rateLimit } from '../../../../lib/rate-limit';
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(request);
+  if (limited) return limited;
+
   try {
     const { resumeText, jobDescription } = await request.json();
 
@@ -21,6 +25,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Job description text is required.' },
         { status: 400 }
+      );
+    }
+
+    if (resumeText.length > MAX_INPUT_CHARS || jobDescription.length > MAX_INPUT_CHARS) {
+      return NextResponse.json(
+        { error: `Resume and job description are limited to ${MAX_INPUT_CHARS} characters each.` },
+        { status: 413 }
       );
     }
 
