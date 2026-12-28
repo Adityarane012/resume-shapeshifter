@@ -11,9 +11,6 @@ import type {
 import { MAX_INPUT_CHARS, rateLimit } from '../../../../lib/rate-limit';
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request);
-  if (limited) return limited;
-
   try {
     const { 
       originalResume, 
@@ -41,6 +38,10 @@ export async function POST(request: NextRequest) {
         { status: 413 }
       );
     }
+
+    // Counted only now, so rejected requests cannot use up the limit.
+    const limited = rateLimit(request);
+    if (limited) return limited;
 
     // 1. Run the surgical bullet rewriter in one single call via Groq
     const originalExperienceStr = JSON.stringify(originalResume.experience);

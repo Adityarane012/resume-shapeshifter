@@ -76,17 +76,20 @@ describe('POST /api/tailor/analyze', () => {
   });
 
   it('limits each client and tells it when to retry', async () => {
-    const bad = { resumeText: '', jobDescription: '' };
-    for (let i = 0; i < 12; i++) expect((await POST(request(bad))).status).toBe(400);
-    const limited = await POST(request(bad));
+    for (let i = 0; i < 12; i++) expect((await POST(request(valid))).status).toBe(200);
+    const limited = await POST(request(valid));
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
-    expect((await POST(request(bad, '2.2.2.2'))).status).toBe(400);
-  });
+    expect((await POST(request(valid, '2.2.2.2'))).status).toBe(200);
+  }, 10_000);
 
   it('limits total requests even when the client address changes', async () => {
-    const bad = { resumeText: '', jobDescription: '' };
-    for (let i = 0; i < 40; i++) await POST(request(bad, `10.0.0.${i}`));
-    expect((await POST(request(bad, '10.0.1.1'))).status).toBe(429);
+    await Promise.all(Array.from({ length: 40 }, (_, i) => POST(request(valid, `10.0.0.${i}`))));
+    expect((await POST(request(valid, '10.0.1.1'))).status).toBe(429);
+  });
+
+  it('does not count rejected requests', async () => {
+    for (let i = 0; i < 50; i++) await POST(request({ resumeText: '', jobDescription: '' }));
+    expect((await POST(request(valid))).status).toBe(200);
   });
 });

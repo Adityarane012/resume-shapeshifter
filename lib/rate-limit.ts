@@ -3,8 +3,9 @@
  *
  * Counters live in memory, so each server instance counts separately: this
  * slows abuse of a public demo, it is not a substitute for authentication.
- * The per-client key comes from X-Forwarded-For, which a caller can spoof,
- * so the global limit is what actually bounds quota use.
+ * The per-client key comes from X-Forwarded-For, which a caller can spoof.
+ * The global limit caps the rate per instance, not the total: a patient caller
+ * can still use up the daily quota.
  */
 const WINDOW_MS = 60_000;
 
@@ -50,5 +51,5 @@ export function resetRateLimit(): void {
 
 /** Upper bound for pasted resume or job description text, in characters. */
 export const MAX_INPUT_CHARS = 30_000;
-/** Upper bound for an uploaded resume file, in bytes. */
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+/** Upper bound for an uploaded resume file. Vercel rejects bodies near 4.5 MB. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;

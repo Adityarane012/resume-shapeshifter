@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { error: 'File is too large. The limit is 5 MB.' },
+        { error: 'File is too large. The limit is 4 MB.' },
         { status: 413 }
       );
     }

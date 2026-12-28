@@ -8,9 +8,6 @@ import {
 import { MAX_INPUT_CHARS, rateLimit } from '../../../../lib/rate-limit';
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request);
-  if (limited) return limited;
-
   try {
     const { resumeText, jobDescription } = await request.json();
 
@@ -34,6 +31,10 @@ export async function POST(request: NextRequest) {
         { status: 413 }
       );
     }
+
+    // Counted only now, so rejected requests cannot use up the limit.
+    const limited = rateLimit(request);
+    if (limited) return limited;
 
     // The two extractions are independent, as are scoring and gap analysis,
     // so each pair runs concurrently.

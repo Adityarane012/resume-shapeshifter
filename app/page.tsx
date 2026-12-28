@@ -16,6 +16,7 @@ import { PDFExportButton } from '../components/PDFExportButton';
 import { CleanResumeExportButton } from '../components/CleanResumeExportButton';
 import { ResumeInput } from '../components/ResumeInput';
 import { JDInput } from '../components/JDInput';
+import { MAX_UPLOAD_BYTES } from '../lib/rate-limit';
 import { ResumeProfile, TailoredResume, MatchScore, ResumeGap, TailoringRun, JobDescriptionProfile } from '../lib/types';
 
 // Mock Data Sets for Phase 1 Interactive Experience
@@ -306,6 +307,14 @@ export default function WorkspaceDashboard() {
     setParseError(null);
     setParsedFileName(file.name);
 
+    // The host rejects larger bodies before the route runs.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setParseError('File is too large. The limit is 4 MB.');
+      setParsedFileName(null);
+      setIsParsingFile(false);
+      return;
+    }
+
     const formData = new FormData();
     formData.append('file', file);
 
@@ -315,10 +324,11 @@ export default function WorkspaceDashboard() {
         body: formData,
       });
 
-      const data = await response.json();
+      // An error from the host is not necessarily JSON.
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to parse file.');
+        throw new Error(data.error || `Failed to parse file (${response.status}).`);
       }
 
       setResumeText(data.text);
