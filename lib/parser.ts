@@ -12,8 +12,15 @@ import mammoth from 'mammoth';
 export async function parsePdfBuffer(buffer: Buffer): Promise<string> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pdfParse = require('pdf-parse');
-    const data = await pdfParse(buffer);
+    const { PDFParse } = require('pdf-parse') as typeof import('pdf-parse');
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    let data: { text: string };
+    try {
+      // An empty pageJoiner stops "-- 1 of 2 --" markers entering the resume text.
+      data = await parser.getText({ pageJoiner: '' });
+    } finally {
+      await parser.destroy();
+    }
     const cleanedText = data.text.replace(/\r\n/g, '\n').replace(/ +/g, ' ').trim();
 
     if (cleanedText.length < 50) {
